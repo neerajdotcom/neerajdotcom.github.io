@@ -1,0 +1,11 @@
+{
+  "name": "portfolio-checks",
+  "private": true,
+  "scripts": {
+    "test:links": "node tests/links.mjs",
+    "test:visual": "playwright test --trace off --reporter=line"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
