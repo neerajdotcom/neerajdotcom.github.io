@@ -1,0 +1,39 @@
+name: checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Link check
+        run: npm run test:links
+      - name: Metric consistency
+        if: ${{ !cancelled() }}
+        run: npm run test:metrics
+      - name: Visual regression
+        if: ${{ !cancelled() }}
+        run: |
+          code=0
+          npm run test:visual > visual.log 2>&1 || code=$?
+          tail -n 20 visual.log
+          { echo '```'; tail -n 20 visual.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: visual-results
+          path: |
+            visual.log
+            test-results/
+            tests/visual.spec.mjs-snapshots/
+          if-no-files-found: ignore
