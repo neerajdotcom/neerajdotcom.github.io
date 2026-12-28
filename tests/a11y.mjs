@@ -28,7 +28,46 @@ async function expectFigures(label, options, wait) {
 }
 await expectFigures('without JavaScript', { javaScriptEnabled: false }, 0);
 await expectFigures('with reduced motion', { reducedMotion: 'reduce' }, 0);
-await expectFigures('after the count-up', { reducedMotion: 'no-preference' }, 2500);
+await expectFigures('after load', { reducedMotion: 'no-preference' }, 2500);
+// The figures are static: no frame may show a different value.
+{
+  const page = await browser.newPage();
+  await page.route(/^https?:/, (r) => r.abort());
+  await page.addInitScript(() => {
+    window.seen = new Set();
+    const read = () => {
+      const got = [...document.querySelectorAll('.hs-num')].map((e) => e.textContent).join(' ');
+      if (document.readyState !== 'loading') window.seen.add(got);
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  });
+  await page.goto(url);
+  await page.waitForTimeout(1600);
+  const seen = await page.evaluate(() => [...window.seen]);
+  if (seen.join('|') !== figures) failed.push(`counters changed after load: ${seen.length} values, first "${seen[0]}"`);
+  await page.close();
+}
+// Hero rules: name stays high, stats stay smaller than it, desktop headline fits two lines, phones see the stats.
+for (const [width, height, nameMax] of [[320, 700, 104], [390, 844, 104], [430, 932, 104], [768, 1024, 177], [961, 700, 148], [1024, 768, 148], [1280, 720, 151], [1440, 900, 171], [1920, 1080, 171]]) {
+  const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
+  await page.waitForTimeout(200);
+  const hero = await page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    const size = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
+    const h1 = document.querySelector('#hero h1');
+    return { name: box('.hero-name').bottom, stats: box('.hi-scores').bottom, cta: box('.hero-cta').bottom,
+      lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
+      number: size('.hs-num'), nameSize: size('.hero-name') };
+  });
+  const label = `hero ${width}x${height}`;
+  if (hero.name > nameMax + 1) failed.push(`${label}: name ends at ${Math.round(hero.name)}px, limit ${nameMax}px`);
+  if (hero.number >= hero.nameSize) failed.push(`${label}: stat figure ${hero.number}px is not smaller than the name ${hero.nameSize}px`);
+  if (width >= 961 && hero.lines > 2) failed.push(`${label}: headline runs to ${hero.lines} lines`);
+  if (width >= 390 && hero.stats > height) failed.push(`${label}: stats end at ${Math.round(hero.stats)}px, below the screen`);
+  if (hero.cta > height) failed.push(`${label}: buttons end at ${Math.round(hero.cta)}px, below the screen`);
+  await page.close();
+}
 
 for (const width of [320, 390, 1200]) {
   const page = await open({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
