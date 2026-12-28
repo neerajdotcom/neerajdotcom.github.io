@@ -125,6 +125,23 @@ header.bar{position:fixed;top:0;left:var(--rail);right:0;z-index:55;
   padding:0 10px;font-family:var(--f-mono);font-size:.69rem;letter-spacing:.14em;text-transform:uppercase;
   color:var(--gold);text-decoration:none;}
 @media(max-width:960px){.bar nav{display:none;}}
+/* section menu: stands in for the header links on narrow screens */
+.menu-btn{display:none;align-items:center;justify-content:center;flex:none;width:44px;height:44px;
+  padding:0;background:none;border:0;color:var(--gold);cursor:pointer;}
+.menu{position:absolute;top:100%;right:8px;min-width:200px;max-height:calc(100vh - 70px);overflow-y:auto;
+  background:var(--panel);border:1px solid var(--line);padding:4px 0;
+  opacity:0;transform:translateY(-6px);visibility:hidden;pointer-events:none;
+  transition:opacity .16s,transform .16s,visibility 0s .16s;}
+.menu.open{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .16s,transform .16s;}
+.menu a{display:flex;align-items:center;min-height:44px;padding:0 18px;font-family:var(--f-mono);
+  font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);text-decoration:none;}
+.menu a[aria-current]{color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);}
+.menu a:focus-visible{outline-offset:-3px;}
+@media(max-width:960px){.menu-btn:not([hidden]){display:inline-flex;}}
+@media(min-width:961px){.menu{display:none;}}
+/* short screens: keep jumped-to headings out from under the header */
+section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh));}
+@media(max-width:374px){header.bar{padding:6px 8px;}.bar .contacts{gap:2px;}.bar .contacts a{padding:0 5px;}}
 
 /* ---------------- HERO ---------------- */
 #hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
@@ -582,6 +599,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;font-family:var(--f-mono)
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
     transition-duration:.001ms !important;scroll-behavior:auto !important;}
   .rv{opacity:1;transform:none;}
+  .menu{transition:none !important;}
 }
 a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
 /* 44px touch targets */
@@ -640,7 +658,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
   <div class="contacts">
     <a href="mailto:neerajbanerjee@gmail.com">Email</a>
     <a href="https://www.linkedin.com/in/neerajbanerjee" target="_blank" rel="noopener">LinkedIn</a>
+    <button class="menu-btn" type="button" aria-label="Sections" aria-expanded="false" aria-controls="sectionMenu" hidden>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+    </button>
   </div>
+  <div class="menu" id="sectionMenu" role="navigation" aria-label="Sections"></div>
 </header>
 
 <main class="wrap">
@@ -1111,6 +1133,27 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
     var d=document.createElement('i');d.className='stop';stopsWrap.appendChild(d);stopEls.push(d);
   });
 
+  /* ---------- section menu (narrow screens) ---------- */
+  var menuBtn=document.querySelector('.menu-btn'),menu=document.getElementById('sectionMenu');
+  document.querySelectorAll('.bar nav a').forEach(function(a){menu.appendChild(a.cloneNode(true));});
+  menuBtn.hidden=false;
+  function setMenu(open){menu.classList.toggle('open',open);menuBtn.setAttribute('aria-expanded',String(open));}
+  function menuOpen(){return menu.classList.contains('open');}
+  menuBtn.addEventListener('click',function(){setMenu(!menuOpen());});
+  menu.addEventListener('click',function(e){if(e.target.closest('a'))setMenu(false);});
+  document.addEventListener('pointerdown',function(e){
+    if(menuOpen()&&!menu.contains(e.target)&&!menuBtn.contains(e.target))setMenu(false);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&menuOpen()){setMenu(false);menuBtn.focus();}
+  });
+  document.querySelector('.bar').addEventListener('focusout',function(e){
+    var to=e.relatedTarget;
+    if(to&&!menu.contains(to)&&to!==menuBtn)setMenu(false);
+  });
+  window.addEventListener('hashchange',function(){setMenu(false);});
+  window.matchMedia('(min-width:961px)').addEventListener('change',function(e){if(e.matches)setMenu(false);});
+
   function paint(){
     var doc=document.documentElement,
         max=doc.scrollHeight-window.innerHeight,
@@ -1131,6 +1174,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
     });
 
     for(var k in forms){forms[k].setAttribute('opacity',k===active.form?'1':'0');}
+    menu.querySelectorAll('a').forEach(function(a){
+      if(a.hash==='#'+active.id)a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    });
     label.textContent=active.label;
     label.style.color=active.color;
     document.documentElement.style.setProperty('--accent',active.color);
