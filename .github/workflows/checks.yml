@@ -17,6 +17,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Link check
         run: npm run test:links
+      - name: Metric consistency
+        if: ${{ !cancelled() }}
+        run: npm run test:metrics
       - name: Visual regression
         if: ${{ !cancelled() }}
         run: |

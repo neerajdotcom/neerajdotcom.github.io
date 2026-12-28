@@ -8,8 +8,6 @@ const site = pathToFileURL(resolve('index.html')).href;
 const viewports = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
 
 async function open(page) {
-  // The hero shows years computed from today's date, so freeze the date.
-  await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
   await page.goto(site);
   // Fail clearly if web fonts did not load, instead of reporting a pixel diff.
   const missing = await page.evaluate(async () => {
