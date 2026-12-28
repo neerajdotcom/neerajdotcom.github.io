@@ -1,5 +1,5 @@
 // Counters, 320px overflow, reel boxes, 44px targets, text contrast, minimum text size,
-// button press feedback, focus rings and the section menu.
+// button press feedback, focus rings, paused off-screen animations and the section menu.
 // Contrast is approximate: graphics, gradients and ancestor opacity are not measured.
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -180,6 +180,35 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   await page.keyboard.press('Tab');
   const arrow = await page.locator('a.tcard .go').first().evaluate((e) => getComputedStyle(e).opacity);
   if (arrow !== '1') failed.push(`card arrow hidden for keyboard focus (opacity ${arrow})`);
+  await page.close();
+}
+// Looping animations run only where they can be seen, and start again on return.
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  const page = await open({ viewport: { width, height }, reducedMotion: 'no-preference' });
+  const loops = () => page.evaluate(() => document.getAnimations()
+    .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity)
+    .map((a) => {
+      const box = (a.effect.target.closest('#guide,.press,.car-race,.fps-view,.console') ?? a.effect.target).getBoundingClientRect();
+      const hidden = a.effect.target.closest('#guide g[opacity="0"]');
+      return { name: a.animationName, seen: !hidden && box.bottom > 0 && box.top < innerHeight };
+    }));
+  const visit = async (selector) => {
+    await page.locator(selector).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(500);
+    return loops();
+  };
+  const check = (label, got) => {
+    const unseen = got.filter((a) => !a.seen).map((a) => a.name);
+    if (unseen.length) failed.push(`${width}px ${label}: ${unseen.length} animations running out of sight (${[...new Set(unseen)].join(', ')})`);
+  };
+  for (const selector of ['#carRace', '#fpsView', '#contact']) await visit(selector);
+  check('hero', await visit('#hero .press'));
+  const race = await visit('#carRace');
+  check('at the race', race);
+  if (!race.some((a) => a.name === 'laneRush')) failed.push(`${width}px: race does not resume`);
+  const fps = await visit('#fpsView');
+  check('at the shooter', fps);
+  if (!fps.some((a) => a.name === 'fpsAim')) failed.push(`${width}px: shooter does not resume`);
   await page.close();
 }
 await browser.close();
