@@ -128,6 +128,19 @@ for (const [width, height] of [[320, 700], [390, 844], [844, 390], [960, 800]]) 
   await page.close();
 }
 {
+  const page = await open({ viewport: { width: 390, height: 844 } });
+  const button = page.locator('.menu-btn');
+  await button.click();
+  if ((await button.getAttribute('aria-expanded')) !== 'true') failed.push('menu: aria-expanded not true when open');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.waitForTimeout(100);
+  if ((await button.getAttribute('aria-expanded')) !== 'false') failed.push('menu: still expanded after widening past 960px');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(250);
+  if (await page.locator('#sectionMenu a').first().isVisible()) failed.push('menu: reopens after narrowing again');
+  await page.close();
+}
+{
   const page = await open({ viewport: { width: 1200, height: 800 } });
   if (await page.locator('.menu-btn').isVisible()) failed.push('1200px menu: button shown beside desktop links');
   await page.close();

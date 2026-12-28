@@ -1152,6 +1152,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
     if(to&&!menu.contains(to)&&to!==menuBtn)setMenu(false);
   });
   window.addEventListener('hashchange',function(){setMenu(false);});
+  window.matchMedia('(min-width:961px)').addEventListener('change',function(e){if(e.matches)setMenu(false);});
 
   function paint(){
     var doc=document.documentElement,
