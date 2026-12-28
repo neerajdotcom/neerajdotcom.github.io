@@ -108,6 +108,8 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opac
 @keyframes flapW{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.4)}}
 #guide .fEagle .wing{animation:flapW .6s ease-in-out infinite;transform-origin:center;}
 #guide .fCoin .inner{animation:idleSpin 4s linear infinite;transform-origin:22px 22px;}
+/* loops pause when nobody can see them */
+#guide g[opacity="0"] *,.paused,.paused *{animation-play-state:paused !important;}
 
 /* ---------------- TOP BAR ---------------- */
 header.bar{position:fixed;top:0;left:var(--rail);right:0;z-index:55;
@@ -1209,6 +1211,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
     });
   },{threshold:.25});
   document.querySelectorAll('.rv,#reelMachine,#kanban,#carRace,#fpsView').forEach(function(el){io.observe(el);});
+  var seen=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){e.target.classList.toggle('paused',!e.isIntersecting);});
+  });
+  document.querySelectorAll('.press,.car-race,.fps-view,.console').forEach(function(el){seen.observe(el);});
 
   /* ---------- hero counters ---------- */
   function runCounters(){
