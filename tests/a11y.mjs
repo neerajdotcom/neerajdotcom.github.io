@@ -1,5 +1,6 @@
 // Counters, 320px overflow, reel boxes, 44px targets, text contrast, minimum text size,
-// button press feedback, focus rings, paused off-screen animations and the section menu.
+// button press feedback, focus rings, paused off-screen animations,
+// larger default text and the section menu.
 // Contrast is approximate: graphics, gradients and ancestor opacity are not measured.
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -209,6 +210,30 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
   const fps = await visit('#fpsView');
   check('at the shooter', fps);
   if (!fps.some((a) => a.name === 'fpsAim')) failed.push(`${width}px: shooter does not resume`);
+  await page.close();
+}
+// A larger browser default font wraps: no sideways scroll, and the name stays whole below the header.
+for (const [width, size] of [[320, 20], [320, 24], [320, 32], [390, 24], [390, 32]]) {
+  const page = await open({ viewport: { width, height: 720 }, reducedMotion: 'reduce' });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.enable');
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: Math.round(13 * size / 16) } });
+  await page.waitForTimeout(300);
+  const got = await page.evaluate(() => {
+    const name = document.querySelector('.hero-name');
+    const range = document.createRange();
+    const split = name.textContent.split(' ').some((word) => {
+      range.setStart(name.firstChild, name.textContent.indexOf(word));
+      range.setEnd(name.firstChild, name.textContent.indexOf(word) + word.length);
+      return range.getClientRects().length > 1;
+    });
+    return { overflow: document.documentElement.scrollWidth - innerWidth, split,
+      covered: name.getBoundingClientRect().top < document.querySelector('header.bar').getBoundingClientRect().bottom };
+  });
+  const label = `${width}px with ${size}px text`;
+  if (got.overflow > 0) failed.push(`${label}: page overflows by ${got.overflow}px`);
+  if (got.split) failed.push(`${label}: a word of the name is split`);
+  if (got.covered) failed.push(`${label}: header covers the name`);
   await page.close();
 }
 await browser.close();

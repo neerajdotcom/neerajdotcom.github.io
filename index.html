@@ -613,6 +613,21 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
 .bar .logo,.press,.dv-link,.cert-list a,.bar nav a{display:inline-flex;align-items:center;min-height:44px;}
 .bar nav a,.cert-list a{min-width:44px;justify-content:center;}
 .cert-list li{min-height:52px;align-items:center;padding:4px 0;flex-wrap:wrap;row-gap:0;}
+/* Larger default text on a phone: wrap instead of scrolling sideways. In em, so it never
+   applies at the normal 16px on screens 320px and up. */
+@media(max-width:19.9em){
+  header.bar,.bar .contacts,.panel .p-head,.sk-row{flex-wrap:wrap;}
+  header.bar{column-gap:8px;}
+  .bar .contacts{margin-left:auto;justify-content:flex-end;max-width:100%;}
+  .panel .p-head{column-gap:12px;}
+  .panel .p-head>*,.zgrid>*,.feats li>*,.sk-grid>*,.certs>*,.cert-list *{min-width:0;max-width:100%;}
+  section,.morph-band{overflow-wrap:break-word;}
+  .dv-link{max-width:100%;}
+  .cert-list a{white-space:normal;}
+  .hero-name{font-size:min(1.75rem,13vw);}
+  #hero{padding-top:calc(70px + (1rem - 16px) * 10);}
+  section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh + (1rem - 16px) * 10));}
+}
 /* 320px screens */
 .kanban{grid-template-columns:repeat(3,minmax(0,1fr));}
 .kb-col .kb-h,.ticket{overflow-wrap:break-word;}
