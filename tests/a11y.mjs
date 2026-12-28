@@ -1,4 +1,5 @@
-// Counters, 320px overflow, reel boxes, 44px targets, text contrast, minimum text size and the section menu.
+// Counters, 320px overflow, reel boxes, 44px targets, text contrast, minimum text size,
+// button press feedback, focus rings and the section menu.
 // Contrast is approximate: graphics, gradients and ancestor opacity are not measured.
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -143,6 +144,42 @@ for (const [width, height] of [[320, 700], [390, 844], [844, 390], [960, 800]]) 
 {
   const page = await open({ viewport: { width: 1200, height: 800 } });
   if (await page.locator('.menu-btn').isVisible()) failed.push('1200px menu: button shown beside desktop links');
+  await page.close();
+}
+// Buttons shrink to 0.97 while held (fade instead under reduced motion); focus rings stay on screen.
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  const page = await open({ viewport: { width: 390, height: 844 }, reducedMotion });
+  for (const selector of ['#hero .btn-solid', '#hero .btn-line', '.menu-btn']) {
+    const box = await page.locator(selector).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    const got = await page.locator(selector).evaluate((e) => {
+      const s = getComputedStyle(e);
+      return `${s.transform === 'none' ? 1 : new DOMMatrix(s.transform).a.toFixed(2)} ${s.opacity}`;
+    });
+    await page.mouse.move(0, 400);
+    await page.mouse.up();
+    const want = reducedMotion === 'reduce' ? '1 0.8' : '0.97 1';
+    if (got !== want) failed.push(`press ${selector} (${reducedMotion}): scale and opacity "${got}", wanted "${want}"`);
+  }
+  await page.close();
+}
+{
+  const page = await open({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' });
+  await page.goto(url + '#/studios/arrise');
+  await page.locator('#dvBack').waitFor();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  const ring = await page.locator('#dvBack').evaluate((e) =>
+    e === document.activeElement ? parseFloat(getComputedStyle(e).outlineOffset) : 'not focused');
+  if (!(ring < 0)) failed.push(`focus ring on the back bar falls off screen (offset ${ring})`);
+  await page.goto(url);
+  await page.locator('a.tcard').first().focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const arrow = await page.locator('a.tcard .go').first().evaluate((e) => getComputedStyle(e).opacity);
+  if (arrow !== '1') failed.push(`card arrow hidden for keyboard focus (opacity ${arrow})`);
   await page.close();
 }
 await browser.close();
