@@ -63,6 +63,12 @@ await expectFigures('after load', { reducedMotion: 'no-preference' }, 2500);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (over > 0) failed.push(`${width}px: page overflows by ${over}px`);
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const spare = await page.$eval('.proj-grid>.pcard:last-child', (c) => {
+    const link = c.querySelector('.pc-link').getBoundingClientRect();
+    return Math.round(c.getBoundingClientRect().bottom - link.bottom);
+  });
+  if (spare > 60) failed.push(`${spare}px of empty card under the last project's link`);
   if (got.ids) failed.push(`${got.ids} invented ticket IDs on the page`);
   if (!got.huds.every((t) => /\d+%/.test(t))) failed.push(`mock-up captions without a figure: ${got.huds.join(' | ')}`);
   if (new Set(got.row).size !== 1) failed.push(`first three project cards are not level: ${got.row.join(' ')}`);

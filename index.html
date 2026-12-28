@@ -608,7 +608,9 @@ footer{border-top:1px solid var(--line);padding:26px 0;font-family:var(--f-mono)
     grid-template-rows:auto auto auto auto 1fr;column-gap:28px;align-items:start;}
   .proj-grid>.pcard:last-child>*{grid-column:1;justify-self:start;}
   .proj-grid>.pcard:last-child>.pc-shots{grid-column:2;grid-row:1 / -1;justify-self:stretch;align-self:stretch;margin-top:0;}
-  .proj-grid>.pcard:last-child .pc-shots img{height:100%;min-height:220px;min-width:0;flex-basis:0;}
+  /* the screenshots fill the height the text needs and never set it */
+  .proj-grid>.pcard:last-child>.pc-shots{contain:size;min-height:240px;}
+  .proj-grid>.pcard:last-child .pc-shots img{height:100%;min-width:0;flex-basis:0;}
 }
 
 @media (prefers-reduced-motion:reduce){
