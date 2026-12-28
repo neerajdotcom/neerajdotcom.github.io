@@ -48,19 +48,40 @@ await expectFigures('after load', { reducedMotion: 'no-preference' }, 2500);
   if (seen.join('|') !== figures) failed.push(`counters changed after load: ${seen.length} values, first "${seen[0]}"`);
   await page.close();
 }
+// Type scale: text uses the named steps only, and capitals are kept for section eyebrows.
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
+  const type = await page.evaluate(() => {
+    const sizes = new Set(), caps = new Set();
+    for (const e of document.querySelectorAll('body *')) {
+      if (e.closest('svg,script,style') || ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+      const s = getComputedStyle(e);
+      sizes.add(s.fontSize);
+      if (s.textTransform === 'uppercase' && !e.closest('.zone-tag,.dv-kicker,#contact .final')) caps.add(e.className || e.tagName);
+    }
+    return { sizes: sizes.size, caps: [...caps] };
+  });
+  if (type.sizes > 11) failed.push(`${width}px: ${type.sizes} text sizes, limit 11`);
+  if (type.caps.length) failed.push(`${width}px: capitals outside section eyebrows: ${type.caps.join(', ')}`);
+  await page.close();
+}
 // Hero rules: name stays high, stats stay smaller than it, desktop headline fits two lines, phones see the stats.
-for (const [width, height, nameMax] of [[320, 700, 104], [390, 844, 104], [430, 932, 104], [768, 1024, 177], [961, 700, 148], [1024, 768, 148], [1280, 720, 151], [1440, 900, 171], [1920, 1080, 171]]) {
+// Limits are the positions PR23 shipped: nothing above the buttons may sit lower.
+for (const [width, height, nameMax, targetMax, ctaMax] of [[320, 700, 104, 153, 595], [360, 740, 104, 153, 492], [390, 844, 104, 153, 492], [430, 932, 104, 153, 492], [768, 1024, 148, 173, 475], [961, 700, 148, 173, 408], [1024, 768, 148, 173, 413], [1280, 720, 151, 177, 441], [1440, 900, 171, 201, 469], [1920, 1080, 171, 201, 469]]) {
   const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
   await page.waitForTimeout(200);
   const hero = await page.evaluate(() => {
     const box = (s) => document.querySelector(s).getBoundingClientRect();
     const size = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
     const h1 = document.querySelector('#hero h1');
-    return { name: box('.hero-name').bottom, stats: box('.hi-scores').bottom, cta: box('.hero-cta').bottom,
+    return { name: box('.hero-name').bottom, target: box('.hero-target').bottom, hero: box('#hero').height, stats: box('.hi-scores').bottom, cta: box('.hero-cta').bottom,
       lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
       number: size('.hs-num'), nameSize: size('.hero-name') };
   });
   const label = `hero ${width}x${height}`;
+  if (hero.target > targetMax + 1) failed.push(`${label}: target role ends at ${Math.round(hero.target)}px, limit ${targetMax}px`);
+  if (hero.cta > ctaMax + 1) failed.push(`${label}: buttons end at ${Math.round(hero.cta)}px, limit ${ctaMax}px`);
+  if (width >= 961 && hero.hero > height + 1) failed.push(`${label}: hero is ${Math.round(hero.hero)}px, taller than the screen`);
   if (hero.name > nameMax + 1) failed.push(`${label}: name ends at ${Math.round(hero.name)}px, limit ${nameMax}px`);
   if (hero.number >= hero.nameSize) failed.push(`${label}: stat figure ${hero.number}px is not smaller than the name ${hero.nameSize}px`);
   if (width >= 961 && hero.lines > 2) failed.push(`${label}: headline runs to ${hero.lines} lines`);
