@@ -1,4 +1,4 @@
-// Counters, 320px overflow, reel boxes, 44px targets, text contrast and minimum text size.
+// Counters, 320px overflow, reel boxes, 44px targets, text contrast, minimum text size and the section menu.
 // Contrast is approximate: graphics, gradients and ancestor opacity are not measured.
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -87,6 +87,49 @@ for (const width of [320, 390, 1200]) {
     found.push(...await audit());
   }
   failed.push(...[...new Set(found)].map((f) => `${width}px: ${f}`));
+  await page.close();
+}
+// Section menu: replaces the header links at 960px and narrower.
+for (const [width, height] of [[320, 700], [390, 844], [844, 390], [960, 800]]) {
+  const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
+  const fail = (m) => failed.push(`${width}x${height} menu: ${m}`);
+  const button = page.locator('.menu-btn');
+  if (!(await button.isVisible())) { fail('button missing'); await page.close(); continue; }
+  const clash = await page.$$eval('.bar .logo, .bar .contacts a, .menu-btn', (els) => {
+    const r = els.map((e) => e.getBoundingClientRect());
+    return r.some((a, i) => a.right > innerWidth || r.some((b, j) => j > i && a.right > b.left + 0.5 && b.right > a.left + 0.5));
+  });
+  if (clash) fail('header items overlap or leave the screen');
+  const links = page.locator('#sectionMenu a');
+  const count = await links.count();
+  if (count !== 7) fail(`${count} links, expected 7`);
+  if (await links.first().isVisible()) fail('open on load');
+  for (let i = 0; i < count; i++) {
+    await button.click();
+    const box = await page.locator('#sectionMenu').boundingBox();
+    if (box.x < 0 || box.x + box.width > width || box.y + box.height > height) fail('list leaves the screen');
+    const href = await links.nth(i).getAttribute('href');
+    await links.nth(i).click();
+    await page.waitForTimeout(100);
+    if (await links.first().isVisible()) fail(`${href}: stayed open`);
+    const top = await page.evaluate((h) => document.querySelector(`${h} h2`).getBoundingClientRect().top, href);
+    const bar = (await page.locator('header.bar').boundingBox()).height;
+    if (top < bar || top > height) fail(`${href}: heading at ${Math.round(top)}px`);
+    const current = await page.$$eval('#sectionMenu [aria-current]', (els) => els.map((e) => e.getAttribute('href')));
+    if (current.join() !== href) fail(`${href}: marker on "${current.join()}"`);
+  }
+  await button.click();
+  await page.keyboard.press('Escape');
+  if (await links.first().isVisible()) fail('Escape did not close');
+  if (!(await button.evaluate((e) => e === document.activeElement))) fail('Escape lost focus');
+  await button.click();
+  await page.mouse.click(width / 2, height - 5);
+  if (await links.first().isVisible()) fail('outside tap did not close');
+  await page.close();
+}
+{
+  const page = await open({ viewport: { width: 1200, height: 800 } });
+  if (await page.locator('.menu-btn').isVisible()) failed.push('1200px menu: button shown beside desktop links');
   await page.close();
 }
 await browser.close();
