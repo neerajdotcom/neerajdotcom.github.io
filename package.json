@@ -4,6 +4,7 @@
   "scripts": {
     "test:links": "node tests/links.mjs",
     "test:metrics": "node tests/metrics.mjs",
+    "test:a11y": "node tests/a11y.mjs",
     "test:visual": "playwright test --trace off --reporter=line"
   },
   "devDependencies": {
