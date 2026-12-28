@@ -1,4 +1,4 @@
-// Counters, 320px overflow, 44px targets, text contrast and minimum text size.
+// Counters, 320px overflow, reel boxes, 44px targets, text contrast and minimum text size.
 // Contrast is approximate: graphics, gradients and ancestor opacity are not measured.
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -33,6 +33,12 @@ for (const width of [320, 390, 1200]) {
   await page.waitForTimeout(300);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (overflow > 0) failed.push(`${width}px: page overflows by ${overflow}px`);
+
+  // Figures and labels must stay inside their reel box.
+  const spills = await page.$$eval('.reel .cell', (cells) => cells
+    .filter((c) => c.scrollWidth > c.clientWidth + 1)
+    .map((c) => `"${c.textContent.trim().replace(/\s+/g, ' ')}" ${c.scrollWidth}px in ${c.clientWidth}px`));
+  failed.push(...spills.map((s) => `${width}px: reel box overflow ${s}`));
 
   const audit = () => page.evaluate(() => {
     const out = [];
