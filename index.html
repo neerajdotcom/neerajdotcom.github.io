@@ -82,7 +82,7 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opac
 
 .wrap{max-width:1120px;margin:0 auto;padding:0 30px 0 calc(var(--rail) + 34px);position:relative;z-index:2;}
 @media(max-width:760px){
-  :root{--rail:40px;}
+  :root{--rail:24px;}
   .wrap{padding:0 16px 0 calc(var(--rail) + 14px);}
 }
 
@@ -102,7 +102,7 @@ body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opac
 #guideLabel{position:absolute;left:50%;transform:translate(-50%,30px);
   font-family:var(--f-mono);font-size:var(--t-xs);
   color:var(--grey);white-space:nowrap;transition:color .5s;letter-spacing:-.03em;}
-@media(max-width:760px){#guideLabel{display:none;}#guide{width:30px;height:30px;margin:-15px 0 0 -15px;}}
+@media(max-width:760px){#guideLabel{display:none;}#guide{width:20px;height:20px;margin:-10px 0 0 -10px;}}
 .stop{position:absolute;left:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;
   border:1px solid var(--grey-dim);background:var(--ink);transform:rotate(45deg);
   transition:all .4s;}
@@ -160,6 +160,9 @@ section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh));}
 #hero h1 .z1{color:var(--gold);}
 #hero h1 .z2{color:var(--magenta);}
 #hero h1 .z3{color:var(--cyan);}
+/* small phones: hold the headline's wrap so it can't reflow when the web font arrives */
+@media(max-width:480px){#hero h1{max-width:8.5em;}#hero .hero-copy{max-width:20em;}}
+@media(min-width:481px) and (max-width:760px){#hero .hero-copy{max-width:26em;}}
 .hero-role{font-family:var(--f-mono);font-size:var(--t-s);color:var(--soft);
   margin:18px 0 22px;}
 .hero-name{font-family:var(--f-disp);font-size:var(--t-name);line-height:1.2;font-weight:700;letter-spacing:.04em;color:var(--paper);}
@@ -275,21 +278,6 @@ section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh));}
 .reel-wrap{position:relative;}
 .reel-machine.spin ~ .payline{opacity:1;}
 
-/* mini kanban that clears */
-.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:20px;min-height:190px;}
-.kb-col .kb-h{font-family:var(--f-mono);font-size:var(--t-xs);
-  color:var(--grey);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px;}
-.kb-col .kb-h b{color:var(--gold);font-weight:500;}
-.ticket{border:1px solid var(--line);background:var(--panel-2);padding:8px 10px;margin-bottom:8px;
-  font-family:var(--f-mono);font-size:var(--t-xs);color:var(--soft);letter-spacing:.04em;
-  border-left:2px solid var(--gold);opacity:0;transform:translateX(-14px);
-  transition:opacity .5s ease,transform .5s ease;}
-.ticket.done{border-left-color:#5FBF8A;color:var(--grey);text-decoration:line-through;}
-.kanban.play .ticket{opacity:1;transform:none;}
-.kanban.play .t1{transition-delay:.1s}.kanban.play .t2{transition-delay:.35s}
-.kanban.play .t3{transition-delay:.6s}.kanban.play .t4{transition-delay:.85s}
-.kanban.play .t5{transition-delay:1.1s}.kanban.play .t6{transition-delay:1.35s}
-.kanban.play .t7{transition-delay:1.6s}.kanban.play .t8{transition-delay:1.85s}
 
 /* ============ MORPH BAND ============ */
 /* No background here — same rule as the zones above: a gradient on this box is
@@ -396,10 +384,6 @@ section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh));}
 @keyframes targetShot{0%,27%,33.33%,100%{opacity:1}30%{opacity:.55}}
 @keyframes enemyShotLeft{0%,60%,66.67%,100%{opacity:.85}63%{opacity:.3}}
 @keyframes enemyShotRight{0%,94%,100%{opacity:.85}97%{opacity:.3}}
-@keyframes fpsAmmo{
-  0%,26%,30%,59%,63%,93%,97%,100%{opacity:1}
-  28%,61%,95%{opacity:.25}
-}
 .fps-view{position:relative;height:220px;overflow:hidden;
   background:linear-gradient(180deg,#0d1b24 0%,#12252f 55%,#0a141b 100%);}
 .fps-view::before{content:'';position:absolute;inset:0;
@@ -456,7 +440,6 @@ section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh));}
 .fps-view.play .fps-target{animation:targetShot 7.8s ease-in-out infinite;}
 .fps-view.play .fps-enemy.left{animation:enemyShotLeft 7.8s ease-in-out infinite;}
 .fps-view.play .fps-enemy.right{animation:enemyShotRight 7.8s ease-in-out infinite;}
-.fps-view.play .fps-hud b{animation:fpsAmmo 7.8s ease-in-out infinite;}
 
 /* Mobile racer — Games2Win zone */
 @keyframes roadRush{from{background-position:0 0}to{background-position:0 120px}}
@@ -618,6 +601,17 @@ footer{border-top:1px solid var(--line);padding:26px 0;font-family:var(--f-mono)
 .pcard .pc-shots img{display:block;width:100%;height:108px;object-fit:cover;object-position:top center;filter:saturate(.92) brightness(.96);}
 .pcard .pc-shots img.wide{flex:1.6;object-position:center 30%;}
 .pcard .pc-shots img.tall{flex:1;object-position:center 85%;}
+/* desktop: three text cards in a level row, the one with screenshots spans the width */
+@media(min-width:961px){
+  .proj-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .proj-grid>.pcard:last-child{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+    grid-template-rows:auto auto auto auto 1fr;column-gap:28px;align-items:start;}
+  .proj-grid>.pcard:last-child>*{grid-column:1;justify-self:start;}
+  .proj-grid>.pcard:last-child>.pc-shots{grid-column:2;grid-row:1 / -1;justify-self:stretch;align-self:stretch;margin-top:0;}
+  /* the screenshots fill the height the text needs and never set it */
+  .proj-grid>.pcard:last-child>.pc-shots{contain:size;min-height:240px;}
+  .proj-grid>.pcard:last-child .pc-shots img{height:100%;min-width:0;flex-basis:0;}
+}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
@@ -648,9 +642,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
   section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh + (1rem - 16px) * 10));}
 }
 /* 320px screens */
-.kanban{grid-template-columns:repeat(3,minmax(0,1fr));}
-.kb-col .kb-h,.ticket{overflow-wrap:break-word;}
-@media(max-width:480px){.kanban{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
@@ -792,26 +783,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
     </div>
   </div>
 
-  <div class="panel rv" style="margin-top:28px;">
-    <div class="p-head"><span>DEVICE · BOARD_HYGIENE.KANBAN</span><b>tickets clear on view</b></div>
-    <div class="kanban" id="kanban">
-      <div class="kb-col"><div class="kb-h">Backlog <b>·</b></div>
-        <div class="ticket t7">GD-2214 · bespoke reskin brief</div>
-        <div class="ticket t8">GD-2215 · cert package EU</div>
-      </div>
-      <div class="kb-col"><div class="kb-h">In progress <b>·</b></div>
-        <div class="ticket t4">GD-2209 · math model review</div>
-        <div class="ticket t5">GD-2211 · localisation pass ×14</div>
-        <div class="ticket t6">GD-2212 · promo tools hookup</div>
-      </div>
-      <div class="kb-col"><div class="kb-h">Done <b>✓</b></div>
-        <div class="ticket done t1">GD-2201 · release notes v1.0</div>
-        <div class="ticket done t2">GD-2204 · stakeholder report</div>
-        <div class="ticket done t3">GD-2207 · dependency unblock</div>
-      </div>
-    </div>
-  </div>
-
   <div class="tagrow rv">
     <span class="tag">Agile / Scrum</span><span class="tag">Jira WM</span><span class="tag">Risk Management</span>
     <span class="tag">Incident Coordination</span><span class="tag">Slots</span><span class="tag">Virtual Sports</span>
@@ -855,7 +826,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
             <div class="lane d"></div>
             <div class="mcar"></div>
           </div>
-          <div class="car-hud">session_start</div>
+          <div class="car-hud">sessions +12%</div>
         </div>
       </div>
     </div>
@@ -919,7 +890,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
         <div class="fps-hit fps-hit-right"></div>
         <div class="fps-cross"><span></span><span></span><span></span><span></span></div>
         <div class="fps-turret"><div class="fps-gun"><div class="fps-tracer"></div><div class="fps-flash"></div></div></div>
-        <div class="fps-hud">Bug hit rate <b>98%</b></div>
+        <div class="fps-hud">Bug resolution <b>98%</b></div>
       </div>
     </div>
 
@@ -1238,13 +1209,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
       if(!e.isIntersecting)return;
       e.target.classList.add('in');
       if(e.target.id==='reelMachine')e.target.classList.add('spin');
-      if(e.target.id==='kanban')e.target.classList.add('play');
       if(e.target.id==='carRace')e.target.classList.add('play');
       if(e.target.id==='fpsView')e.target.classList.add('play');
       io.unobserve(e.target);
     });
   },{threshold:.25});
-  document.querySelectorAll('.rv,#reelMachine,#kanban,#carRace,#fpsView').forEach(function(el){io.observe(el);});
+  document.querySelectorAll('.rv,#reelMachine,#carRace,#fpsView').forEach(function(el){io.observe(el);});
   var seen=new IntersectionObserver(function(entries){
     entries.forEach(function(e){e.target.classList.toggle('paused',!e.isIntersecting);});
   });

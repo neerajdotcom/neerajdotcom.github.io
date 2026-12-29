@@ -48,6 +48,37 @@ await expectFigures('after load', { reducedMotion: 'no-preference' }, 2500);
   if (seen.join('|') !== figures) failed.push(`counters changed after load: ${seen.length} values, first "${seen[0]}"`);
   await page.close();
 }
+// Mock-ups carry page figures, not invented tickets; project cards sit level; the phone rail stays slim.
+{
+  const page = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const got = await page.evaluate(() => {
+    const grid = document.querySelector('.proj-grid').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.pcard')].map((c) => c.getBoundingClientRect());
+    return { ids: (document.body.textContent.match(/GD-\d{4}/g) || []).length,
+      huds: [...document.querySelectorAll('.car-hud,.fps-hud')].map((e) => e.textContent.trim()),
+      row: cards.slice(0, 3).map((c) => `${Math.round(c.top)}/${Math.round(c.height)}`), last: Math.round(grid.width - cards[3].width) };
+  });
+  for (const width of [961, 1200]) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) failed.push(`${width}px: page overflows by ${over}px`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const spare = await page.$eval('.proj-grid>.pcard:last-child', (c) => {
+    const link = c.querySelector('.pc-link').getBoundingClientRect();
+    return Math.round(c.getBoundingClientRect().bottom - link.bottom);
+  });
+  if (spare > 60) failed.push(`${spare}px of empty card under the last project's link`);
+  if (got.ids) failed.push(`${got.ids} invented ticket IDs on the page`);
+  if (!got.huds.every((t) => /\d+%/.test(t))) failed.push(`mock-up captions without a figure: ${got.huds.join(' | ')}`);
+  if (new Set(got.row).size !== 1) failed.push(`first three project cards are not level: ${got.row.join(' ')}`);
+  if (got.last > 4) failed.push(`last project card stops ${got.last}px short of the grid`);
+  await page.close();
+  const phone = await open({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const rail = await phone.$eval('#rail', (e) => e.getBoundingClientRect().width);
+  if (rail > 24) failed.push(`phone rail is ${rail}px wide, limit 24px`);
+  await phone.close();
+}
 // Type scale: text uses the named steps only, and capitals are kept for section eyebrows.
 for (const [width, height] of [[390, 844], [1440, 900]]) {
   const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
