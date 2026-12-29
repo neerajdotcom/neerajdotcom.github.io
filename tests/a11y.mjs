@@ -279,6 +279,37 @@ for (const [width, height] of [[320, 700], [390, 844], [844, 390], [960, 800]]) 
   if (await page.locator('.menu-btn').isVisible()) failed.push('1200px menu: button shown beside desktop links');
   await page.close();
 }
+// Scrolling only writes: no layout reads, and root variables change only when the zone does.
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  const page = await open({ viewport: { width, height } });
+  await page.waitForTimeout(800);
+  const got = await page.evaluate(async () => {
+    let reads = 0, vars = 0, zones = 0, last = document.getElementById('guideLabel').textContent;
+    const count = (proto, name) => {
+      const d = Object.getOwnPropertyDescriptor(proto, name);
+      Object.defineProperty(proto, name, d.get ? { ...d, get() { reads++; return d.get.call(this); } } : { ...d, value(...a) { reads++; return d.value.apply(this, a); } });
+    };
+    count(Element.prototype, 'getBoundingClientRect');
+    for (const n of ['offsetTop', 'offsetLeft', 'offsetWidth', 'offsetHeight']) count(HTMLElement.prototype, n);
+    count(Element.prototype, 'scrollHeight');
+    const set = CSSStyleDeclaration.prototype.setProperty;
+    CSSStyleDeclaration.prototype.setProperty = function (n, ...a) { if (n === '--accent' || n === '--zone-tint') vars++; return set.call(this, n, ...a); };
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // settle first: sections that reveal or load on the way down may resize and be measured again
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 300) { scrollTo({ top: y, behavior: 'instant' }); await frame(); }
+    scrollTo({ top: 0, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 500));
+    const total = document.documentElement.scrollHeight;
+    reads = vars = 0; last = document.getElementById('guideLabel').textContent;
+    let frames = 0;
+    for (let y = 0; y < total; y += 100) {
+      scrollTo({ top: y, behavior: 'instant' }); await frame(); frames++;
+      const now = document.getElementById('guideLabel').textContent; if (now !== last) { zones++; last = now; }
+    }
+    return { reads, vars, zones, frames };
+  });
+  if (got.reads || got.zones < 5 || got.vars > got.zones * 2) failed.push(`${width}px scroll handler: ${JSON.stringify(got)}`);
+  await page.close();
+}
 // Nav indicator follows aria-current; the menu icon turns into a cross. Transform and opacity only.
 for (const reducedMotion of ['no-preference', 'reduce']) {
   const motion = (page) => page.$$eval('.nav-ind, .menu-ind, .menu-btn path', (els) => els.map((e) => {
