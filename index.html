@@ -122,10 +122,13 @@ header.bar{position:fixed;top:0;left:var(--rail);right:0;z-index:55;
   border-bottom:1px solid var(--line);}
 .bar .logo{font-family:var(--f-disp);font-weight:700;font-size:var(--t-base);letter-spacing:.12em;
   color:var(--accent);text-decoration:none;transition:color .5s;}
-.bar nav{display:flex;gap:26px;}
+.bar nav{display:flex;gap:26px;position:relative;}
 .bar nav a{font-family:var(--f-mono);font-size:var(--t-s);
   color:var(--grey);text-decoration:none;transition:color .2s;}
 .bar nav a:hover{color:var(--paper);}
+/* one underline that slides to the current section; 100px wide, scaled to the link */
+.nav-ind{position:absolute;left:0;bottom:6px;width:100px;height:2px;background:var(--accent);transform-origin:0 50%;
+  opacity:0;pointer-events:none;transition:transform .25s ease-out,opacity .2s;}
 .bar .contacts{display:flex;gap:8px;}
 .bar .contacts a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
   padding:0 10px;font-family:var(--f-mono);font-size:var(--t-s);
@@ -141,7 +144,14 @@ header.bar{position:fixed;top:0;left:var(--rail);right:0;z-index:55;
 .menu.open{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .16s,transform .16s;}
 .menu a{display:flex;align-items:center;min-height:44px;padding:0 18px;font-family:var(--f-mono);
   font-size:var(--t-s);color:var(--soft);text-decoration:none;}
-.menu a[aria-current]{color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);}
+.menu a[aria-current]{color:var(--accent);}
+.menu-ind{position:absolute;left:0;top:0;width:3px;height:44px;background:var(--accent);transform-origin:50% 0;opacity:0;pointer-events:none;
+  transition:transform .2s ease-out,opacity .16s;}
+/* menu icon turns into a cross while the list is open */
+.menu-btn path{transform-origin:10px 10px;transition:transform .2s ease-out,opacity .2s;}
+.menu-btn[aria-expanded="true"] path:nth-child(1){transform:rotate(45deg) translateY(5px);}
+.menu-btn[aria-expanded="true"] path:nth-child(2){opacity:0;}
+.menu-btn[aria-expanded="true"] path:nth-child(3){transform:rotate(-45deg) translateY(-5px);}
 .menu a:focus-visible{outline-offset:-3px;}
 @media(max-width:960px){.menu-btn:not([hidden]){display:inline-flex;}}
 @media(min-width:961px){.menu{display:none;}}
@@ -617,7 +627,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;font-family:var(--f-mono)
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;
     transition-duration:.001ms !important;scroll-behavior:auto !important;}
   .rv{opacity:1;transform:none;}
-  .menu{transition:none !important;}
+  .menu,.nav-ind,.menu-ind,.menu-btn path{transition:none !important;}
   .btn:active,.menu-btn:active{transform:none;opacity:.8;}
 }
 a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
@@ -722,12 +732,13 @@ if(location.hash){
     <a href="#projects">Projects</a>
     <a href="#about">About</a>
     <a href="#contact">Contact</a>
+    <span class="nav-ind" aria-hidden="true"></span>
   </nav>
   <div class="contacts">
     <a href="mailto:neerajbanerjee@gmail.com">Email</a>
     <a href="https://www.linkedin.com/in/neerajbanerjee" target="_blank" rel="noopener">LinkedIn</a>
     <button class="menu-btn" type="button" aria-label="Sections" aria-expanded="false" aria-controls="sectionMenu" hidden>
-      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 5h14"/><path d="M3 10h14"/><path d="M3 15h14"/></g></svg>
     </button>
   </div>
   <div class="menu" id="sectionMenu" role="navigation" aria-label="Sections"></div>
@@ -1189,10 +1200,30 @@ if(location.hash){
   var menuBtn=document.querySelector('.menu-btn'),menu=document.getElementById('sectionMenu');
   document.querySelectorAll('.bar nav a').forEach(function(a){menu.appendChild(a.cloneNode(true));});
   menuBtn.hidden=false;
+  var navInd=document.querySelector('.nav-ind'),menuInd=document.createElement('span');
+  menuInd.className='menu-ind';menuInd.setAttribute('aria-hidden','true');menu.appendChild(menuInd);
+  /* move an indicator by transform; when it first appears, place it without sliding in from the edge */
+  function place(ind,to){
+    if(to===null){ind.style.opacity='0';return;}
+    var fresh=ind.style.opacity!=='1';
+    if(fresh)ind.style.transition='none';
+    ind.style.transform=to;
+    if(fresh){void ind.offsetWidth;ind.style.transition='';}
+    ind.style.opacity='1';
+  }
+  function spot(a){return 'translateY('+a.offsetTop+'px) scaleY('+(a.offsetHeight/44)+')';}
+  function markNav(){
+    var a=document.querySelector('.bar nav a[aria-current]'),m=menu.querySelector('a[aria-current]');
+    place(navInd,a&&a.offsetWidth?'translateX('+a.offsetLeft+'px) scaleX('+(a.offsetWidth/100)+')':null);
+    place(menuInd,m?spot(m):null);
+  }
   function setMenu(open){menu.classList.toggle('open',open);menuBtn.setAttribute('aria-expanded',String(open));}
   function menuOpen(){return menu.classList.contains('open');}
   menuBtn.addEventListener('click',function(){setMenu(!menuOpen());});
-  menu.addEventListener('click',function(e){if(e.target.closest('a'))setMenu(false);});
+  menu.addEventListener('click',function(e){
+    var a=e.target.closest('a');
+    if(a){place(menuInd,spot(a));setMenu(false);}
+  });
   document.addEventListener('pointerdown',function(e){
     if(menuOpen()&&!menu.contains(e.target)&&!menuBtn.contains(e.target))setMenu(false);
   });
@@ -1226,10 +1257,11 @@ if(location.hash){
     });
 
     for(var k in forms){forms[k].setAttribute('opacity',k===active.form?'1':'0');}
-    menu.querySelectorAll('a').forEach(function(a){
+    document.querySelectorAll('.bar nav a,#sectionMenu a').forEach(function(a){
       if(a.hash==='#'+active.id)a.setAttribute('aria-current','location');
       else a.removeAttribute('aria-current');
     });
+    markNav();
     label.textContent=active.label;
     label.style.color=active.color;
     document.documentElement.style.setProperty('--accent',active.color);
@@ -1240,6 +1272,7 @@ if(location.hash){
   function onScroll(){if(tick)return;tick=true;requestAnimationFrame(function(){paint();tick=false;});}
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',onScroll);
+  document.fonts.ready.then(onScroll); /* link widths change with the web font */
   paint();
 
   /* ---------- phones: fold the certificates that have no verify link ---------- */
