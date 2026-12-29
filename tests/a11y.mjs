@@ -279,6 +279,53 @@ for (const [width, height] of [[320, 700], [390, 844], [844, 390], [960, 800]]) 
   if (await page.locator('.menu-btn').isVisible()) failed.push('1200px menu: button shown beside desktop links');
   await page.close();
 }
+// Nav indicator follows aria-current; the menu icon turns into a cross. Transform and opacity only.
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  const motion = (page) => page.$$eval('.nav-ind, .menu-ind, .menu-btn path', (els) => els.map((e) => {
+    const s = getComputedStyle(e);
+    return { props: s.transitionProperty, secs: Math.max(...s.transitionDuration.split(',').map(parseFloat)) };
+  }));
+  for (const width of [961, 1440]) {
+    const page = await open({ viewport: { width, height: 800 }, reducedMotion });
+    const fail = (m) => failed.push(`${width}px nav ${reducedMotion}: ${m}`);
+    if (!(await page.$('.nav-ind'))) { fail('no indicator'); await page.close(); continue; }
+    const read = () => page.evaluate(() => {
+      const ind = document.querySelector('.nav-ind'), now = [...document.querySelectorAll('.bar nav a[aria-current]')];
+      const a = now[0]?.getBoundingClientRect(), i = ind.getBoundingClientRect();
+      return { current: now.map((e) => e.getAttribute('href')).join(), shown: +getComputedStyle(ind).opacity, off: a ? Math.max(Math.abs(a.left - i.left), Math.abs(a.right - i.right)) : 0 };
+    });
+    await page.waitForTimeout(400);
+    let got = await read();
+    if (got.current || got.shown) fail(`at the top: ${JSON.stringify(got)}`);
+    for (const href of await page.$$eval('.bar nav a', (a) => a.map((e) => e.getAttribute('href')))) {
+      await page.click(`.bar nav a[href="${href}"]`);
+      await page.waitForTimeout(1200);
+      got = await read();
+      if (got.current !== href || got.shown !== 1 || got.off > 1) fail(`${href}: ${JSON.stringify(got)}`);
+    }
+    await page.close();
+  }
+  const page = await open({ viewport: { width: 390, height: 844 }, reducedMotion });
+  const fail = (m) => failed.push(`390px nav ${reducedMotion}: ${m}`);
+  if (!(await page.$('.menu-ind'))) { fail('no menu indicator'); await page.close(); continue; }
+  const icon = () => page.$$eval('.menu-btn path', (p) => p.map((e) => `${getComputedStyle(e).transform === 'none' ? 'flat' : 'turned'} ${getComputedStyle(e).opacity}`).join('|'));
+  await page.click('.menu-btn');
+  await page.click('#sectionMenu a[href="#skills"]');
+  await page.waitForTimeout(1200);
+  if ((await icon()) !== 'flat 1|flat 1|flat 1') fail(`shut icon: ${await icon()}`);
+  await page.click('.menu-btn');
+  await page.waitForTimeout(400);
+  if ((await icon()) !== 'turned 1|flat 0|turned 1') fail(`open icon: ${await icon()}`);
+  const off = await page.evaluate(() => {
+    const a = document.querySelector('#sectionMenu a[aria-current]').getBoundingClientRect(), i = document.querySelector('.menu-ind').getBoundingClientRect();
+    return Math.max(Math.abs(a.top - i.top), Math.abs(a.bottom - i.bottom));
+  });
+  if (off > 1) fail(`menu indicator ${off}px off the current link`);
+  for (const m of await motion(page)) {
+    if (reducedMotion === 'reduce' ? m.secs > 0.001 && m.props !== 'none' : !m.props.split(', ').every((p) => p === 'transform' || p === 'opacity')) fail(`transition ${m.props} ${m.secs}s`);
+  }
+  await page.close();
+}
 // Buttons shrink to 0.97 while held (fade instead under reduced motion); focus rings stay on screen.
 for (const reducedMotion of ['no-preference', 'reduce']) {
   const page = await open({ viewport: { width: 390, height: 844 }, reducedMotion });
