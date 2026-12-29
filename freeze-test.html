@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Scroll freeze test (temporary)</title>
+<style>
+body{margin:0;padding:32px;background:#0b0c10;color:#edeae3;font:16px/1.6 system-ui,sans-serif;max-width:40em}
+a{color:#6fd3e8;display:inline-block;padding:8px 0}
+li{margin-bottom:4px}
+code{display:block;font-size:13px;color:#b9b6ae;word-break:break-all}
+</style>
+</head>
+<body>
+<script>
+/* Temporary. Loads the live index.html with one suspect switched off, so nothing is copied. Delete after the freeze is found. */
+(function(){
+  var tests={
+    none:['Nothing off (should freeze)',''],
+    grain:['Grain overlay off','body::after{display:none!important}'],
+    tint:['Colour tint layer off','#tint{display:none!important}'],
+    glass:['Header and rail blur off','header.bar,#rail{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'],
+    shadow:['Guide icon shadow off','#guide svg{filter:none!important}'],
+    anim:['All animations off','*,*::before,*::after{animation:none!important}'],
+    paint:['Scroll effects off (rail guide stops updating)',''],
+    all:['Everything above off','']
+  };
+  var off=new URLSearchParams(location.search).get('off');
+  if(!Object.prototype.hasOwnProperty.call(tests,off)){
+    var list=Object.keys(tests).map(function(k){return '<li><a href="?off='+k+'">'+tests[k][0]+'</a></li>';}).join('');
+    document.body.innerHTML='<h1>Scroll freeze test</h1><p>Open each link in turn, scroll down through all three zones a few times, and note whether it freezes. Close the tab between links.</p><ol>'+list+'</ol><p>Also send this line:</p><code></code>';
+    document.querySelector('code').textContent=navigator.userAgent;
+    return;
+  }
+  var keys=off==='all'?Object.keys(tests):[off];
+  var css=keys.map(function(k){return tests[k][1];}).join('');
+  var inject='<meta name="robots" content="noindex,nofollow"><style>'+css+
+    '#freezeTag{position:fixed;right:8px;bottom:8px;z-index:200;background:#000;color:#fff;border:1px solid #fff;padding:6px 10px;font:13px system-ui,sans-serif}#freezeTag a{color:#6fd3e8}</style>';
+  if(keys.indexOf('paint')>-1)inject+='<scr'+'ipt>addEventListener("scroll",function(e){e.stopImmediatePropagation();},true);</scr'+'ipt>';
+  var tag='<div id="freezeTag">Test: '+tests[off][0]+' · <a href="freeze-test.html">all tests</a></div>';
+  fetch('index.html',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();}).then(function(html){
+    html=html.replace('</head>',function(){return inject+'</head>';}).replace('</body>',function(){return tag+'</body>';});
+    document.open();document.write(html);document.close();
+  }).catch(function(e){document.body.textContent='Could not load the page: '+e.message;});
+})();
+</script>
+</body>
+</html>
