@@ -48,6 +48,47 @@ await expectFigures('after load', { reducedMotion: 'no-preference' }, 2500);
   if (seen.join('|') !== figures) failed.push(`counters changed after load: ${seen.length} values, first "${seen[0]}"`);
   await page.close();
 }
+// Phone length: shorter page, one disclosure for certificates, every menu jump lands with it shut or open.
+for (const [width, height, limit] of [[320, 700, 12300], [390, 844, 11100]]) {
+  const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' });
+  await page.waitForTimeout(300);
+  const total = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (total > limit) failed.push(`${width}px: page is ${total}px, limit ${limit}px`);
+  const btn = await page.$('#moreBtn');
+  if (!btn) { failed.push(`${width}px: no certificate disclosure`); await page.close(); continue; }
+  const state = () => page.evaluate(() => ({
+    expanded: document.getElementById('moreBtn').getAttribute('aria-expanded'),
+    shown: document.querySelector('#moreCerts li').checkVisibility(),
+    items: document.querySelectorAll('.cert-list li').length,
+    verify: [...document.querySelectorAll('.cert-list a')].filter((a) => a.checkVisibility()).length,
+    tall: document.getElementById('moreBtn').getBoundingClientRect().height,
+  }));
+  const jumps = async (label) => {
+    for (const id of await page.$$eval('#sectionMenu a', (a) => a.map((e) => e.getAttribute('href').slice(1)))) {
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.click('.menu-btn');
+      await page.click(`#sectionMenu a[href="#${id}"]`);
+      await page.waitForTimeout(150);
+      const at = await page.evaluate((id) => ({ bar: document.querySelector('header.bar').getBoundingClientRect().bottom,
+        head: document.querySelector(`#${id} h2`).getBoundingClientRect().top, end: scrollY + innerHeight >= document.documentElement.scrollHeight - 2 }), id);
+      if (at.head < at.bar || (!at.end && at.head > at.bar + 90)) failed.push(`${width}px ${label}: #${id} heading lands at ${Math.round(at.head)}px under a ${Math.round(at.bar)}px header`);
+    }
+  };
+  let s = await state();
+  if (s.expanded !== 'false' || s.shown || s.items !== 9 || s.verify !== 2 || s.tall < 44) failed.push(`${width}px shut: ${JSON.stringify(s)}`);
+  await jumps('shut');
+  await page.click('#moreBtn');
+  s = await state();
+  if (s.expanded !== 'true' || !s.shown) failed.push(`${width}px open: ${JSON.stringify(s)}`);
+  await jumps('open');
+  await page.close();
+}
+{
+  const page = await open({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  const plain = await page.evaluate(() => ({ button: !!document.getElementById('moreBtn')?.checkVisibility(), items: [...document.querySelectorAll('.cert-list li')].filter((e) => e.checkVisibility()).length }));
+  if (plain.button || plain.items !== 9) failed.push(`without script: ${JSON.stringify(plain)}`);
+  await page.close();
+}
 // Mock-ups carry page figures, not invented tickets; project cards sit level; the phone rail stays slim.
 {
   const page = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });

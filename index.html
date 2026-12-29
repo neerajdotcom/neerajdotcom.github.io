@@ -642,7 +642,43 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
   section[id]:not(#hero){scroll-margin-top:max(0px,calc(70px - 11vh + (1rem - 16px) * 10));}
 }
 /* 320px screens */
+/* phones: a shorter page. Spacing first, then card and mock-up heights. */
+.more:not([hidden]){display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;
+  color:var(--accent);font-family:var(--f-mono);font-size:var(--t-s);cursor:pointer;}
+.cert-list.first li:last-child{border-bottom:1px dashed var(--line);}
+@media(max-width:760px){
+  .zone,#skills,#projects,#about{padding:40px 0;}
+  #contact{padding:56px 0 64px;}
+  section[id]:not(#hero){scroll-margin-top:calc(40px + (1rem - 16px) * 10);}
+  .morph-band{padding:12px 0;}
+  .morph-band .mb-inner{padding-top:14px;padding-bottom:14px;row-gap:8px;}
+  .zgrid{margin-top:20px;gap:14px;}
+  .titles{margin-top:20px;}
+  .tagrow{margin-top:14px;}
+  .p-body{padding:10px 14px;}
+  .feats li{padding:6px 0;gap:10px;}
+  .car-race{padding:10px 0;}
+  .phone{height:160px;}
+  .fps-view{height:170px;}
+  .tcard{padding:14px 16px;min-height:0;}
+  .pcard{padding:16px;}
+  .proj-intro{margin-bottom:24px;}
+  .sk-grid{margin-top:24px;}
+  .sk-row{padding:5px 0;}
+  .sk-cat h3[style]{margin-top:22px !important;}
+  .chips{gap:6px;}
+  .chip{padding:4px 9px;}
+  .about-grid{margin-top:24px;gap:24px;}
+  .fact{padding:12px 14px;margin-bottom:8px;}
+}
 </style>
+<script>
+/* a direct section link must jump at once: a smooth scroll aims before the web fonts reflow the page, and misses */
+if(location.hash){
+  document.documentElement.style.scrollBehavior='auto';
+  addEventListener('load',function(){setTimeout(function(){document.documentElement.style.scrollBehavior='';},0);});
+}
+</script>
 </head>
 <body>
 <div id="tint"></div>
@@ -982,9 +1018,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
         <span class="chip">JavaScript</span>
       </div>
       <h3 style="margin-top:34px;">Certifications · pickups collected</h3>
-      <ul class="cert-list">
+      <ul class="cert-list first">
         <li><span>Introduction to Claude Cowork — Anthropic</span><a href="https://verify.skilljar.com/c/dxrdnct8gpxe" target="_blank" rel="noopener" aria-label="Verify certificate: Introduction to Claude Cowork — Anthropic">Verify certificate ↗</a></li>
         <li><span>Claude Code 101 — Anthropic</span><a href="https://verify.skilljar.com/c/xakzkah3b26k" target="_blank" rel="noopener" aria-label="Verify certificate: Claude Code 101 — Anthropic">Verify certificate ↗</a></li>
+      </ul>
+      <button type="button" class="more" id="moreBtn" aria-expanded="true" aria-controls="moreCerts" hidden>Hide 7 certificates</button>
+      <ul class="cert-list" id="moreCerts">
         <li><span>Agile Foundations — LinkedIn Learning</span><span class="cert-when">2024</span></li>
         <li><span>Agile Project Management</span><span class="cert-when">2024</span></li>
         <li><span>Agile Requirements Foundations</span><span class="cert-when">2024</span></li>
@@ -1202,6 +1241,24 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offse
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',onScroll);
   paint();
+
+  /* ---------- phones: fold the certificates that have no verify link ---------- */
+  (function(){
+    var btn=document.getElementById('moreBtn'),list=document.getElementById('moreCerts'),
+        phone=window.matchMedia('(max-width:760px)');
+    function set(open){
+      btn.setAttribute('aria-expanded',open);
+      btn.textContent=open?'Hide 7 certificates':'Show 7 more certificates';
+      /* until-found keeps folded text reachable by find-in-page where the browser supports it */
+      if(open)list.removeAttribute('hidden');else list.setAttribute('hidden','until-found');
+      window.dispatchEvent(new Event('resize'));
+    }
+    function apply(){btn.hidden=!phone.matches;set(!phone.matches);}
+    btn.addEventListener('click',function(){set(btn.getAttribute('aria-expanded')!=='true');});
+    list.addEventListener('beforematch',function(){set(true);});
+    phone.addEventListener('change',apply);
+    apply();
+  })();
 
   /* ---------- reveals + device triggers ---------- */
   var io=new IntersectionObserver(function(entries){
